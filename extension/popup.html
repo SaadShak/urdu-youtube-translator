@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Urdu Translator</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: #0a0a0f;
+      --surface: #13131a;
+      --border: #1e1e2e;
+      --accent: #c0392b;
+      --accent2: #e74c3c;
+      --gold: #f39c12;
+      --text: #e8e8f0;
+      --muted: #6b6b80;
+      --green: #27ae60;
+    }
+
+    body {
+      width: 380px;
+      min-height: 480px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      overflow: hidden;
+    }
+
+    .header {
+      background: linear-gradient(135deg, var(--accent) 0%, #8e1b10 100%);
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+    }
+
+    .logo {
+      font-size: 22px;
+      line-height: 1;
+    }
+
+    .header-text h1 {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      color: #fff;
+    }
+
+    .header-text p {
+      font-size: 10px;
+      color: rgba(255,255,255,0.65);
+      margin-top: 2px;
+      font-family: 'Noto Nastaliq Urdu', serif;
+    }
+
+    .status-bar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 10px;
+      color: var(--muted);
+    }
+
+    .status-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot.ok { background: var(--green); box-shadow: 0 0 6px var(--green); }
+    .status-dot.err { background: var(--accent); }
+
+    .body { padding: 16px; }
+
+    .url-section { margin-bottom: 14px; }
+
+    .label {
+      font-size: 10px;
+      color: var(--muted);
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .url-display {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 11px;
+      color: var(--text);
+      word-break: break-all;
+      line-height: 1.4;
+      min-height: 40px;
+      transition: border-color 0.2s;
+    }
+
+    .url-display.has-url { border-color: var(--accent); color: #fff; }
+    .url-display.no-url { color: var(--muted); font-style: italic; }
+
+    .options {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+
+    .option-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 0;
+    }
+
+    .option-row + .option-row {
+      border-top: 1px solid var(--border);
+    }
+
+    .option-label { color: var(--text); font-size: 11px; }
+    .option-sub { color: var(--muted); font-size: 9px; margin-top: 1px; }
+
+    .toggle {
+      width: 34px;
+      height: 18px;
+      background: var(--border);
+      border-radius: 9px;
+      position: relative;
+      cursor: pointer;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+
+    .toggle.on { background: var(--accent); }
+
+    .toggle::after {
+      content: '';
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      background: #fff;
+      border-radius: 50%;
+      top: 2px;
+      left: 2px;
+      transition: transform 0.2s;
+    }
+
+    .toggle.on::after { transform: translateX(16px); }
+
+    .btn {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 6px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), #8e1b10);
+      color: #fff;
+    }
+
+    .btn-primary:hover { filter: brightness(1.15); transform: translateY(-1px); }
+    .btn-primary:active { transform: translateY(0); }
+    .btn-primary:disabled {
+      background: var(--border);
+      color: var(--muted);
+      cursor: not-allowed;
+      transform: none;
+      filter: none;
+    }
+
+    .progress-section {
+      margin-top: 14px;
+      display: none;
+    }
+
+    .progress-section.visible { display: block; }
+
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+    }
+
+    .progress-msg { font-size: 10px; color: var(--text); }
+    .progress-pct { font-size: 10px; color: var(--accent); font-weight: 600; }
+
+    .progress-bar {
+      height: 3px;
+      background: var(--border);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--gold));
+      border-radius: 2px;
+      transition: width 0.4s ease;
+      width: 0%;
+    }
+
+    .result-section {
+      margin-top: 14px;
+      display: none;
+    }
+
+    .result-section.visible { display: block; }
+
+    .result-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+    }
+
+    .result-meta {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      background: rgba(192, 57, 43, 0.15);
+      border: 1px solid rgba(192, 57, 43, 0.3);
+      color: var(--accent2);
+      padding: 2px 8px;
+      border-radius: 3px;
+      font-size: 9px;
+      letter-spacing: 0.06em;
+    }
+
+    .urdu-text {
+      font-family: 'Noto Nastaliq Urdu', serif;
+      font-size: 15px;
+      line-height: 2;
+      color: #fff;
+      direction: rtl;
+      text-align: right;
+      max-height: 120px;
+      overflow-y: auto;
+      margin-bottom: 10px;
+      padding: 4px;
+    }
+
+    .action-row {
+      display: flex;
+      gap: 6px;
+    }
+
+    .btn-sm {
+      flex: 1;
+      padding: 7px;
+      border-radius: 4px;
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      transition: all 0.15s;
+      text-transform: uppercase;
+    }
+
+    .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-sm.active-sub {
+      background: rgba(192, 57, 43, 0.15);
+      border-color: var(--accent);
+      color: var(--accent2);
+    }
+
+    .error-box {
+      background: rgba(192, 57, 43, 0.1);
+      border: 1px solid rgba(192, 57, 43, 0.3);
+      border-radius: 6px;
+      padding: 10px 12px;
+      margin-top: 10px;
+      font-size: 10px;
+      color: var(--accent2);
+      line-height: 1.5;
+      display: none;
+    }
+
+    .error-box.visible { display: block; }
+
+    .step-indicators {
+      display: flex;
+      gap: 4px;
+      margin-bottom: 14px;
+    }
+
+    .step {
+      flex: 1;
+      height: 2px;
+      background: var(--border);
+      border-radius: 1px;
+      transition: background 0.3s;
+    }
+
+    .step.active { background: var(--accent); }
+    .step.done { background: var(--green); }
+
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="logo">🎙️</div>
+    <div class="header-text">
+      <h1>URDU TRANSLATOR</h1>
+      <p>اردو ترجمہ</p>
+    </div>
+  </div>
+
+  <div class="status-bar">
+    <div class="status-dot" id="serverDot"></div>
+    <span id="serverStatus">Checking server...</span>
+  </div>
+
+  <div class="body">
+
+    <div class="url-section">
+      <div class="label">Current Video</div>
+      <div class="url-display no-url" id="urlDisplay">No YouTube video detected</div>
+    </div>
+
+    <div class="options">
+      <div class="option-row">
+        <div>
+          <div class="option-label">Urdu Voice (TTS)</div>
+          <div class="option-sub">Generate spoken Urdu audio</div>
+        </div>
+        <div class="toggle" id="ttsToggle"></div>
+      </div>
+      <div class="option-row">
+        <div>
+          <div class="option-label">Overlay Subtitles</div>
+          <div class="option-sub">Show Urdu text on video</div>
+        </div>
+        <div class="toggle on" id="subToggle"></div>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="translateBtn" disabled>
+      ▶ Translate to Urdu
+    </button>
+
+    <div class="progress-section" id="progressSection">
+      <div class="step-indicators">
+        <div class="step" id="s1"></div>
+        <div class="step" id="s2"></div>
+        <div class="step" id="s3"></div>
+        <div class="step" id="s4"></div>
+      </div>
+      <div class="progress-header">
+        <span class="progress-msg" id="progressMsg">Starting...</span>
+        <span class="progress-pct" id="progressPct">0%</span>
+      </div>
+      <div class="progress-bar">
+        <div class="progress-fill" id="progressFill"></div>
+      </div>
+    </div>
+
+    <div class="error-box" id="errorBox"></div>
+
+    <div class="result-section" id="resultSection">
+      <div class="result-box">
+        <div class="result-meta">
+          <span class="badge" id="langBadge">LANG: --</span>
+          <span class="badge" id="wordBadge">-- WORDS</span>
+        </div>
+        <div class="urdu-text" id="urduText"></div>
+        <div class="action-row">
+          <button class="btn-sm" id="copyBtn">📋 Copy</button>
+          <button class="btn-sm" id="srtBtn">⬇ SRT</button>
+          <button class="btn-sm" id="audioBtn" style="display:none">🔊 Audio</button>
+          <button class="btn-sm" id="dubBtn" style="display:none">🎙️ Dub</button>
+          <button class="btn-sm" id="subBtn">💬 Subtitles</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

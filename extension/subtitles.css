@@ -1,0 +1,31 @@
+@import url('https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@600&display=swap');
+
+.urdu-sub-overlay {
+  position: absolute;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 9999;
+  max-width: 85%;
+  text-align: center;
+  font-family: 'Noto Nastaliq Urdu', serif !important;
+  font-size: clamp(16px, 2.5vw, 28px);
+  font-weight: 600;
+  color: #ffffff;
+  text-shadow:
+    -2px -2px 0 #000,
+     2px -2px 0 #000,
+    -2px  2px 0 #000,
+     2px  2px 0 #000,
+     0    3px 8px rgba(0,0,0,0.9);
+  line-height: 1.8;
+  direction: rtl;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+  padding: 4px 12px;
+  background: rgba(0, 0, 0, 0.45);
+  border-radius: 6px;
+  backdrop-filter: blur(2px);
+  white-space: pre-wrap;
+  word-break: keep-all;
+}
