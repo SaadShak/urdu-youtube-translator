@@ -1,5 +1,5 @@
 // Content script - runs on youtube.com/watch pages
-// Handles subtitle overlay + Urdu audio dubbing (mutes original, plays Urdu in sync)
+// Handles subtitle overlay + Urdu audio dubbing
 
 let subtitleEl = null;
 let segments = [];
@@ -23,102 +23,36 @@ chrome.runtime.onMessage.addListener((msg) => {
   }
 });
 
-// ── DUBBING ────────────────────────────────────────────────────────────────
-
-function startDubbing(audioUrl) {
-  const video = document.querySelector("video");
-  if (!video) return;
-
-  stopDubbing();
-
-  // Mute original video
-  video.muted = true;
-  isDubbing = true;
-
-  // Create Urdu audio element
-  urduAudio = new Audio(audioUrl);
-  urduAudio.currentTime = video.currentTime;
-  urduAudio.volume = 1.0;
-
-  // Sync play/pause with video
-  if (!video.paused) urduAudio.play();
-
-  video.addEventListener("play",  onVideoPlay);
-  video.addEventListener("pause", onVideoPause);
-  video.addEventListener("seeked", onVideoSeeked);
-
-  // Show dubbing indicator
-  showDubbingBadge(true);
-}
-
-function stopDubbing() {
-  const video = document.querySelector("video");
-  if (video) {
-    video.muted = false;
-    video.removeEventListener("play",  onVideoPlay);
-    video.removeEventListener("pause", onVideoPause);
-    video.removeEventListener("seeked", onVideoSeeked);
-  }
-  if (urduAudio) {
-    urduAudio.pause();
-    urduAudio = null;
-  }
-  isDubbing = false;
-  showDubbingBadge(false);
-}
-
-function onVideoPlay()  { if (urduAudio) urduAudio.play(); }
-function onVideoPause() { if (urduAudio) urduAudio.pause(); }
-function onVideoSeeked() {
-  const video = document.querySelector("video");
-  if (urduAudio && video) {
-    urduAudio.currentTime = video.currentTime;
-  }
-}
-
-// ── DUBBING BADGE ──────────────────────────────────────────────────────────
-
-function showDubbingBadge(show) {
-  let badge = document.getElementById("urdu-dub-badge");
-  if (!show) { if (badge) badge.remove(); return; }
-  if (badge) return;
-
-  badge = document.createElement("div");
-  badge.id = "urdu-dub-badge";
-  badge.textContent = "🎙️ اردو ڈبنگ فعال";
-  badge.style.cssText = `
-    position: fixed;
-    top: 70px;
-    right: 16px;
-    z-index: 99999;
-    background: rgba(192,57,43,0.92);
-    color: #fff;
-    font-family: 'Noto Nastaliq Urdu', serif;
-    font-size: 13px;
-    padding: 6px 14px;
-    border-radius: 20px;
-    direction: rtl;
-    backdrop-filter: blur(6px);
-    box-shadow: 0 2px 12px rgba(0,0,0,0.4);
-    pointer-events: none;
-  `;
-  document.body.appendChild(badge);
-  // Auto-hide after 3 seconds
-  setTimeout(() => { if (badge) badge.style.opacity = "0.4"; }, 3000);
-}
-
 // ── SUBTITLE OVERLAY ────────────────────────────────────────────────────────
 
 function initSubtitleOverlay() {
   destroySubtitles(false);
-  const player = document.querySelector("#movie_player") || document.querySelector(".html5-video-player");
-  if (!player) return;
 
   subtitleEl = document.createElement("div");
   subtitleEl.id = "urdu-sub-overlay";
-  subtitleEl.className = "urdu-sub-overlay";
-  subtitleEl.setAttribute("dir", "rtl");
-  player.appendChild(subtitleEl);
+  subtitleEl.style.cssText = `
+    position: fixed;
+    bottom: 120px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 999999;
+    max-width: 70%;
+    text-align: center;
+    font-family: 'Noto Nastaliq Urdu', serif;
+    font-size: 22px;
+    font-weight: 600;
+    color: #ffffff;
+    text-shadow: -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000, 2px 2px 0 #000;
+    line-height: 1.8;
+    direction: rtl;
+    pointer-events: none;
+    padding: 6px 16px;
+    background: rgba(0,0,0,0.5);
+    border-radius: 8px;
+    opacity: 0;
+    transition: opacity 0.15s ease;
+  `;
+  document.body.appendChild(subtitleEl);
 }
 
 function startSync() {
@@ -141,4 +75,72 @@ function destroySubtitles(stopSync = true) {
   if (subtitleEl) { subtitleEl.remove(); subtitleEl = null; }
   if (stopSync && syncInterval) { clearInterval(syncInterval); syncInterval = null; }
   segments = [];
+}
+
+// ── DUBBING ────────────────────────────────────────────────────────────────
+
+function startDubbing(audioUrl) {
+  const video = document.querySelector("video");
+  if (!video) return;
+  stopDubbing();
+
+  video.muted = true;
+  isDubbing = true;
+
+  urduAudio = new Audio(audioUrl);
+  urduAudio.currentTime = video.currentTime;
+  urduAudio.volume = 1.0;
+  if (!video.paused) urduAudio.play();
+
+  video.addEventListener("play", onVideoPlay);
+  video.addEventListener("pause", onVideoPause);
+  video.addEventListener("seeked", onVideoSeeked);
+
+  showDubbingBadge(true);
+}
+
+function stopDubbing() {
+  const video = document.querySelector("video");
+  if (video) {
+    video.muted = false;
+    video.removeEventListener("play", onVideoPlay);
+    video.removeEventListener("pause", onVideoPause);
+    video.removeEventListener("seeked", onVideoSeeked);
+  }
+  if (urduAudio) { urduAudio.pause(); urduAudio = null; }
+  isDubbing = false;
+  showDubbingBadge(false);
+}
+
+function onVideoPlay()  { if (urduAudio) urduAudio.play(); }
+function onVideoPause() { if (urduAudio) urduAudio.pause(); }
+function onVideoSeeked() {
+  const video = document.querySelector("video");
+  if (urduAudio && video) urduAudio.currentTime = video.currentTime;
+}
+
+function showDubbingBadge(show) {
+  let badge = document.getElementById("urdu-dub-badge");
+  if (!show) { if (badge) badge.remove(); return; }
+  if (badge) return;
+  badge = document.createElement("div");
+  badge.id = "urdu-dub-badge";
+  badge.textContent = "🎙️ اردو ڈبنگ فعال";
+  badge.style.cssText = `
+    position: fixed;
+    top: 70px;
+    right: 16px;
+    z-index: 99999;
+    background: rgba(192,57,43,0.92);
+    color: #fff;
+    font-family: 'Noto Nastaliq Urdu', serif;
+    font-size: 13px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    direction: rtl;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+    pointer-events: none;
+  `;
+  document.body.appendChild(badge);
+  setTimeout(() => { if (badge) badge.style.opacity = "0.4"; }, 3000);
 }

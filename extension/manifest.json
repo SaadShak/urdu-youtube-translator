@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Urdu Translator — YouTube",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Translate any YouTube video in any language to Urdu with synced subtitles and voice.",
   "permissions": [
     "activeTab",
@@ -12,7 +12,7 @@
   ],
   "host_permissions": [
     "https://www.youtube.com/*",
-    "http://localhost:5000/*"
+    "https://localhost:5000/*"
   ],
   "action": {
     "default_title": "Open Urdu Translator",
@@ -29,7 +29,8 @@
     {
       "matches": ["https://www.youtube.com/watch*"],
       "js": ["content.js"],
-      "css": ["subtitles.css"]
+      "css": ["subtitles.css"],
+      "run_at": "document_idle"
     }
   ],
   "background": {

@@ -1,4 +1,4 @@
-const API = "http://localhost:5000";
+const API = "https://localhost:5000";
 
 let currentJobId = null;
 let pollInterval = null;
@@ -74,6 +74,11 @@ function setupButtons() {
   document.getElementById("subBtn").addEventListener("click", toggleSubtitles);
 }
 
+// Send message via background script to bypass side panel restriction
+function sendToContent(msg) {
+  chrome.runtime.sendMessage({ ...msg, target: "content" });
+}
+
 async function startTranslation() {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const url = tab?.url;
@@ -147,7 +152,6 @@ function showTranslationResult(result) {
   document.getElementById("langBadge").textContent = `FROM: ${result.source_language?.toUpperCase()}`;
   document.getElementById("wordBadge").textContent = `${result.urdu_text.split(/\s+/).length} WORDS`;
 
-  // Show audio + dub buttons if TTS was generated
   if (result.has_tts) {
     document.getElementById("audioBtn").style.display = "block";
     document.getElementById("dubBtn").style.display = "block";
@@ -158,7 +162,12 @@ function showTranslationResult(result) {
   document.getElementById("translateBtn").disabled = false;
   document.getElementById("translateBtn").textContent = "↺ Translate Again";
 
-  if (subOn && result.segments?.length) injectSubtitles(result.segments);
+  if (subOn && result.segments?.length) {
+    sendToContent({ type: "INJECT_SUBTITLES", segments: result.segments });
+    subActive = true;
+    document.getElementById("subBtn").className = "btn-sm active-sub";
+    document.getElementById("subBtn").textContent = "✕ Hide Subs";
+  }
 }
 
 function copyUrdu() {
@@ -179,51 +188,36 @@ function downloadAudio() {
   chrome.tabs.create({ url: `${API}/audio/${currentJobId}` });
 }
 
-async function toggleDub() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id || !currentJobId) return;
+function toggleDub() {
   const btn = document.getElementById("dubBtn");
-
   if (dubActive) {
-    chrome.tabs.sendMessage(tab.id, { type: "STOP_DUBBING" });
+    sendToContent({ type: "STOP_DUBBING" });
     btn.className = "btn-sm";
     btn.textContent = "🎙️ Dub";
     dubActive = false;
   } else {
     const audioUrl = `${API}/audio/${currentJobId}`;
-    chrome.tabs.sendMessage(tab.id, { type: "START_DUBBING", audioUrl });
+    sendToContent({ type: "START_DUBBING", audioUrl });
     btn.className = "btn-sm active-sub";
     btn.textContent = "⏹ Stop Dub";
     dubActive = true;
   }
 }
 
-async function toggleSubtitles() {
+function toggleSubtitles() {
   if (!currentResult?.segments) return;
   const btn = document.getElementById("subBtn");
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id) return;
-
   if (subActive) {
-    chrome.tabs.sendMessage(tab.id, { type: "REMOVE_SUBTITLES" });
+    sendToContent({ type: "REMOVE_SUBTITLES" });
     btn.className = "btn-sm";
     btn.textContent = "💬 Subtitles";
     subActive = false;
   } else {
-    chrome.tabs.sendMessage(tab.id, { type: "INJECT_SUBTITLES", segments: currentResult.segments });
+    sendToContent({ type: "INJECT_SUBTITLES", segments: currentResult.segments });
     btn.className = "btn-sm active-sub";
     btn.textContent = "✕ Hide Subs";
     subActive = true;
   }
-}
-
-async function injectSubtitles(segments) {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!tab?.id) return;
-  subActive = true;
-  document.getElementById("subBtn").className = "btn-sm active-sub";
-  document.getElementById("subBtn").textContent = "✕ Hide Subs";
-  chrome.tabs.sendMessage(tab.id, { type: "INJECT_SUBTITLES", segments });
 }
 
 function showProgress(visible) {
